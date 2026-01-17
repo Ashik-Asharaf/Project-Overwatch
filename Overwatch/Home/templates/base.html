@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+{% load static %}
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Overwatch{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Fascinate&family=Ma+Shan+Zheng&family=Open+Sans:ital,wght@0,300..800;1,300..800&family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&family=Tagesschrift&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            /* Base & panels */
+            --bg-dark: #000000;
+            --panel-bg: linear-gradient(180deg,#1a1a1a 0%, #000000 100%);
+            --glass: rgba(255,255,255,0.03);
+            --muted: #6c757d;
+            --border: rgba(255,255,255,0.1);
+            --text-main: #ffd700;
+            --text-secondary: #9b59b6;
+            --text-tertiary: #808080;
+            --radius: 12px;
+            --transition: 220ms cubic-bezier(.2,.9,.3,1);
+
+            /* Accent palettes */
+            --accent-yellow: #ffd700;
+            --accent-purple: #9b59b6;
+            --accent-grey: #6c757d;
+            --accent-black: #000000;
+
+            /* Gradient accents */
+            --grad-1: linear-gradient(90deg,var(--accent-yellow), var(--accent-purple));
+            --grad-2: linear-gradient(90deg,var(--accent-purple), var(--accent-grey));
+        }
+
+        * { box-sizing: border-box; }
+        html,body { height: 100%; }
+        body {
+            font-family: Poppins, Inter, system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial;
+            background: var(--bg-dark);
+            color: var(--text-main);
+            margin: 0;
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        nav {
+            width: 260px;
+            background: var(--panel-bg);
+            background-image: url('{% static "img/navimg.png" %}');
+            background-size: 300px;
+            background-repeat: repeat;
+            background-attachment: fixed;
+            background-blend-mode: overlay;
+            opacity: 0.95;
+            border-right: 1px solid var(--border);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            position: relative;
+            
+        }
+        nav::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--panel-bg);
+            opacity: 0.8;
+            z-index: -1;
+        }
+
+        .logo { font-weight: 800; font-size: 1.25rem; background: var(--grad-1); -webkit-background-clip: text; background-clip: text; color: transparent; display:flex; gap:10px; align-items:center; filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5)); }
+        .logo span { font-size: 1.15rem; filter: drop-shadow(0 6px 18px rgba(56,189,248,0.08)); }
+
+        .nav-list { margin-top: 12px; display:flex; flex-direction:column; gap:6px; }
+        .nav-item {
+            padding: 10px 12px;
+            color: var(--muted);
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: 700;
+            transition: all var(--transition);
+            text-shadow: 0 2px 6px rgba(0,0,0,0.3);
+        }
+        .nav-item:hover { transform: translateX(6px); color: var(--text-main); background: linear-gradient(90deg, rgba(96,165,250,0.03), rgba(139,92,246,0.02)); }
+        .nav-item.active { color: var(--text-main); background: linear-gradient(90deg, rgba(96,165,250,0.08), rgba(255,107,203,0.04)); box-shadow: 0 8px 28px rgba(2,6,23,0.55); text-shadow: 0 2px 8px rgba(0,0,0,0.4); }
+
+        /* Main */
+        main { flex: 1; padding: 28px; overflow-y: auto; }
+        .header { display:flex; justify-content:space-between; align-items:center; gap:16px; margin-bottom:18px; }
+        .page-title { font-size: 20px; font-weight:800; margin:0; font-family: Poppins, Inter; letter-spacing: -0.2px; color: var(--text-main); }
+
+        /* Utility cards & grid */
+        .stats-grid { display:grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap:16px; margin-bottom:18px; }
+        .stat-card { background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent); padding:16px; border-radius:var(--radius); border:1px solid var(--border); position:relative; overflow:hidden; }
+        .stat-card:after { content:''; position:absolute; right:-40%; top:-30%; width:160%; height:140%; background: radial-gradient(circle at 20% 20%, rgba(96,165,250,0.06), transparent 10%), radial-gradient(circle at 80% 80%, rgba(255,107,203,0.04), transparent 10%); transform: rotate(12deg); pointer-events:none; }
+        .stat-label { color:var(--muted); font-size:12px; }
+        .stat-value { font-size:18px; font-weight:800; margin-top:6px; }
+
+        /* Panels */
+        .panel { background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent); padding:16px; border-radius:12px; border:1px solid var(--border); }
+        .agent-section table { width:100%; border-collapse:collapse; }
+        th, td { padding:12px 10px; border-bottom:1px solid var(--border); text-align:left; }
+        th { font-size:12px; color:var(--muted); text-transform:uppercase; }
+        td strong { color:var(--text-main); }
+
+        .status-pill { padding:6px 10px; border-radius:999px; font-size:12px; font-weight:700; }
+        .status-online { background: rgba(34,197,94,0.12); color:var(--success); }
+        .status-busy { background: rgba(245,158,11,0.08); color:var(--warning); }
+        .status-active { background: rgba(96,165,250,0.08); color:var(--accent-2); }
+
+        .console { background:#05060a; border-radius:10px; padding:12px; font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, 'Courier New', monospace; font-size:13px; color:#cbd5e1; max-height:320px; overflow:auto; border:1px solid var(--border); }
+        .log-entry { margin-bottom:8px; padding-left:10px; border-left:3px solid rgba(96,165,250,0.08); }
+        .log-time { color:var(--muted); margin-right:8px; }
+
+        /* Dashboard cards */
+        .container { padding:0; }
+        .stats { display:grid; grid-template-columns: repeat(auto-fit,minmax(160px,1fr)); gap:16px; }
+        .card { background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent); padding:18px; border-radius:12px; border:1px solid var(--border); }
+        .alert { background: rgba(124,58,237,0.06); padding:12px; border-left:4px solid rgba(124,58,237,0.25); border-radius:8px; }
+
+        /* Timeline */
+        .timeline { display:flex; flex-direction:column; gap:12px; }
+        .event { background: linear-gradient(180deg, rgba(255,255,255,0.01), transparent); padding:12px; border-radius:8px; border-left:4px solid rgba(96,165,250,0.14); }
+        .event time { color:var(--muted); font-size:12px; }
+
+        /* Agents page small controls */
+        .status { padding:6px 8px; border-radius:6px; color:white; font-weight:700; }
+        .active { background: var(--success); }
+        .paused { background: #b91c1c; }
+
+        /* Buttons */
+        .btn { background:var(--accent-cyan-2); color:#041226; padding:8px 12px; border-radius:10px; border:none; cursor:pointer; font-weight:800; transition:all var(--transition); box-shadow: 0 6px 18px rgba(56,189,248,0.06); }
+        .btn.primary { background: var(--grad-1); color: transparent; -webkit-background-clip: text; background-clip: text; }
+        .btn.secondary { background: transparent; color: var(--muted); border:1px solid var(--border); }
+        .btn.ghost { background:transparent; color:var(--muted); border:1px solid var(--border); }
+
+        /* Decorative badges */
+        .badge { display:inline-flex; align-items:center; gap:8px; padding:6px 10px; border-radius:999px; font-weight:800; font-size:12px; }
+        .badge.yellow { background: linear-gradient(90deg, rgba(255,215,0,0.15), rgba(255,215,0,0.08)); color:var(--accent-yellow); }
+        .badge.purple { background: linear-gradient(90deg, rgba(155,89,182,0.15), rgba(155,89,182,0.08)); color:var(--accent-purple); }
+        .badge.grey { background: linear-gradient(90deg, rgba(108,117,125,0.15), rgba(108,117,125,0.08)); color:var(--accent-grey); }
+
+        /* Responsive */
+        @media (max-width: 880px) {
+            nav { 
+                position: fixed; 
+                left: 0; 
+                top: 0; 
+                bottom: 0; 
+                z-index: 40; 
+                width: 260px; 
+                transform: translateX(-100%);
+                transition: transform 320ms cubic-bezier(.2,.9,.3,1);
+            }
+            nav.open { 
+                transform: translateX(0);
+            }
+            main { padding: 18px; }
+            .mobile-toggle { display: inline-flex; }
+        }
+        @media (min-width: 881px) { .mobile-toggle { display: none; } }
+        /* Animations and card entrance */
+        @keyframes floatInUp {
+            0% { opacity: 0; transform: translateY(18px) scale(.995); }
+            60% { opacity: .9; transform: translateY(-6px) scale(1.005); }
+            100% { opacity: 1; transform: translateY(0) scale(1); }
+        }
+        .card-animate { transform-origin: center; will-change: transform, opacity; opacity:0; }
+        .card-animate.is-visible { animation: floatInUp 620ms cubic-bezier(.2,.9,.25,1) both; }
+        .card-animate:hover { transform: translateY(-6px) scale(1.01); transition: transform 280ms ease; }
+
+        /* Hero cards row */
+        .hero-cards { display:grid; grid-template-columns: repeat(auto-fit,minmax(180px,1fr)); gap:14px; margin-bottom:18px; }
+        .hero-card { padding:16px; border-radius:12px; background: linear-gradient(180deg, rgba(255,255,255,0.02), transparent); border:1px solid var(--border); display:flex; flex-direction:column; gap:8px; }
+        .hero-card .label { color:var(--muted); font-size:12px; }
+        .hero-card .value { font-size:20px; font-weight:900; font-family: Poppins, Inter; }
+        .hero-card .meta { color:var(--muted); font-size:12px; }
+    </style>
+    {% block extra_head %}{% endblock %}
+</head>
+<body>
+    <nav id="sidebar">
+        <div class="logo"><span>◈</span> Overwatch</div>
+        <div class="nav-list">
+            <a href="{% url 'index' %}" class="nav-item" data-path="/">Home</a>
+            <a href="{% url 'dashboard' %}" class="nav-item" data-path="/dashboard/">Dashboard</a>
+            <a href="{% url 'agents' %}" class="nav-item" data-path="/agents/">Agent Fleet</a>
+            <a href="{% url 'agent_timeline' %}" class="nav-item" data-path="/agents/timeline/">Timeline</a>
+            <a href="{% url 'audit_logs' %}" class="nav-item" data-path="/audit/">Audit Logs</a>
+            <a href="{% url 'cost_analytics' %}" class="nav-item" data-path="/analytics/">Cost Analytics</a>
+            <a href="{% url 'settings_page' %}" class="nav-item" data-path="/settings/">Settings</a>
+        </div>
+    </nav>
+
+    <main>
+        <div class="header">
+            <div style="display:flex;align-items:center;gap:12px;">
+                <button id="mobileToggle" class="btn mobile-toggle">☰</button>
+                <h2 class="page-title">{% block page_title %}Overwatch{% endblock %}</h2>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;">
+                <div style="color:var(--muted);">System Load: <strong style="color:var(--accent-2);">12%</strong></div>
+                <button id="deployBtn" class="btn">+ Deploy Agent</button>
+            </div>
+        </div>
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <script>
+        // Highlight active nav-item using URL path
+        (function(){
+            const items = document.querySelectorAll('.nav-item[data-path]');
+            const path = location.pathname;
+            items.forEach(a=>{
+                const p = a.getAttribute('data-path');
+                if(p && (path === p || path.startsWith(p))) a.classList.add('active');
+            });
+
+            // Mobile toggle
+            const sidebar = document.getElementById('sidebar');
+            const toggle = document.getElementById('mobileToggle');
+            if(toggle){ toggle.addEventListener('click', ()=> sidebar.classList.toggle('open')); }
+
+            // Deploy button simple feedback
+            const deploy = document.getElementById('deployBtn');
+            if(deploy){ deploy.addEventListener('click', ()=>{
+                deploy.textContent = 'Deploying...';
+                setTimeout(()=> deploy.textContent = '+ Deploy Agent', 800);
+            }); }
+
+            // Agent action buttons (pause/resume) - toggles status text on agents page
+            document.addEventListener('click', (e)=>{
+                const btn = e.target.closest('button');
+                if(!btn) return;
+                if(btn.textContent.trim().toLowerCase() === 'pause'){
+                    const row = btn.closest('tr');
+                    const status = row.querySelector('.status');
+                    if(status){ status.classList.remove('active'); status.classList.add('paused'); status.textContent = 'Paused'; }
+                    btn.textContent = 'Resume';
+                    btn.classList.add('btn');
+                } else if(btn.textContent.trim().toLowerCase() === 'resume'){
+                    const row = btn.closest('tr');
+                    const status = row.querySelector('.status');
+                    if(status){ status.classList.remove('paused'); status.classList.add('active'); status.textContent = 'Active'; }
+                    btn.textContent = 'Pause';
+                }
+            });
+
+            // Staggered reveal for elements with data-animate
+            const animElems = document.querySelectorAll('[data-animate]');
+            if(animElems.length){
+                animElems.forEach((el, idx)=>{
+                    el.style.animationDelay = (idx * 120) + 'ms';
+                    // ensure they become visible a tick after paint
+                    requestAnimationFrame(()=> setTimeout(()=> el.classList.add('is-visible'), 40 + idx * 80));
+                });
+            }
+        })();
+    </script>
+</body>
+</html>

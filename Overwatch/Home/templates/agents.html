@@ -1,0 +1,289 @@
+{% extends "base.html" %}
+{% block title %}Agent Fleet{% endblock %}
+{% block page_title %}Agent Fleet Management{% endblock %}
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <div>
+        <h3 style="margin:0; color:var(--text-main);">Manage Your AI Agents</h3>
+        <p style="margin:4px 0 0 0; color:var(--muted); font-size:14px;">Monitor and control all connected AI agents</p>
+    </div>
+    <button id="addAgentBtn" class="btn primary">+ Add New Agent</button>
+</div>
+
+<div class="panel" style="margin-bottom:20px;">
+    <div style="display:flex; gap:16px; align-items:center; margin-bottom:16px;">
+        <input type="text" id="searchAgents" placeholder="Search agents..." style="flex:1; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+        <select id="statusFilter" style="padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+            <option value="">All Status</option>
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+        </select>
+    </div>
+    
+    <div class="agent-section">
+        <table id="agentsTable">
+            <thead>
+                <tr>
+                    <th style="width:200px;">Agent Name</th>
+                    <th style="width:150px;">Model</th>
+                    <th style="width:100px;">Status</th>
+                    <th style="width:120px;">Tasks Today</th>
+                    <th style="width:100px;">Cost Today</th>
+                    <th style="width:120px;">Last Activity</th>
+                    <th style="width:150px;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="agentsTableBody">
+                <tr>
+                    <td colspan="7" style="text-align:center; padding:40px; color:var(--muted);">
+                        Loading agents...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Agent Modal -->
+<div id="addAgentModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8); z-index:50; justify-content:center; align-items:center;">
+    <div class="panel" style="width:500px; max-width:90vw;">
+        <h3 style="margin:0 0 20px 0; color:var(--text-main);">Register New Agent</h3>
+        <form id="addAgentForm">
+            <div style="margin-bottom:16px;">
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:14px;">Agent Name</label>
+                <input type="text" name="name" required style="width:100%; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+            </div>
+            <div style="margin-bottom:16px;">
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:14px;">Description</label>
+                <textarea name="description" rows="3" style="width:100%; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main); resize:vertical;"></textarea>
+            </div>
+            <div style="margin-bottom:16px;">
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:14px;">Model Used</label>
+                <input type="text" name="model_used" style="width:100%; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+            </div>
+            <div style="margin-bottom:16px;">
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:14px;">API Key</label>
+                <input type="text" name="api_key" required style="width:100%; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+            </div>
+            <div style="margin-bottom:20px;">
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:14px;">Platform</label>
+                <select name="platform" required style="width:100%; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+                    <option value="">Select Platform</option>
+                    <option value="openai">OpenAI</option>
+                    <option value="claude">Claude</option>
+                    <option value="custom">Custom</option>
+                </select>
+            </div>
+            <div style="display:flex; gap:12px; justify-content:flex-end;">
+                <button type="button" id="cancelAddAgent" class="btn secondary">Cancel</button>
+                <button type="submit" class="btn primary">Register Agent</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<script>
+let agents = [];
+let filteredAgents = [];
+
+async function fetchAgents() {
+    try {
+        const response = await fetch('/api/agents/');
+        agents = await response.json();
+        
+        // Get today's stats for each agent
+        for (let agent of agents) {
+            try {
+                const detailResponse = await fetch(`/api/agents/${agent.id}/`);
+                const detail = await detailResponse.json();
+                
+                // Calculate today's tasks and cost
+                const today = new Date().toDateString();
+                const todayTasks = detail.recent_tasks.filter(task => 
+                    new Date(task.created_at).toDateString() === today
+                );
+                const todayEvents = detail.recent_events.filter(event => 
+                    new Date(event.timestamp).toDateString() === today
+                );
+                
+                agent.tasks_today = todayTasks.length;
+                agent.cost_today = todayEvents
+                    .filter(e => e.cost_estimate)
+                    .reduce((sum, e) => sum + parseFloat(e.cost_estimate), 0);
+                agent.last_activity = detail.recent_events[0]?.timestamp || null;
+            } catch (error) {
+                agent.tasks_today = 0;
+                agent.cost_today = 0;
+                agent.last_activity = null;
+            }
+        }
+        
+        filteredAgents = [...agents];
+        renderAgentsTable();
+    } catch (error) {
+        console.error('Error fetching agents:', error);
+        document.getElementById('agentsTableBody').innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align:center; padding:40px; color:#ef4444;">
+                    Error loading agents
+                </td>
+            </tr>
+        `;
+    }
+}
+
+function renderAgentsTable() {
+    const tbody = document.getElementById('agentsTableBody');
+    
+    if (filteredAgents.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" style="text-align:center; padding:40px; color:var(--muted);">
+                    No agents found
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = filteredAgents.map(agent => `
+        <tr>
+            <td>
+                <div style="font-weight:600; color:var(--text-main);">${agent.name}</div>
+                <div style="font-size:12px; color:var(--muted);">${agent.description || 'No description'}</div>
+            </td>
+            <td style="color:var(--text-secondary);">${agent.model_used || 'Unknown'}</td>
+            <td>
+                <span class="status ${agent.status}" style="font-size:12px;">
+                    ${agent.status.toUpperCase()}
+                </span>
+            </td>
+            <td style="color:var(--text-secondary);">${agent.tasks_today || 0}</td>
+            <td style="color:var(--text-secondary);">$${(agent.cost_today || 0).toFixed(2)}</td>
+            <td style="color:var(--text-secondary); font-size:12px;">
+                ${agent.last_activity ? new Date(agent.last_activity).toLocaleString() : 'Never'}
+            </td>
+            <td>
+                <div style="display:flex; gap:8px;">
+                    <button onclick="toggleAgentStatus(${agent.id}, '${agent.status}')" class="btn ghost" style="font-size:11px; padding:4px 8px;">
+                        ${agent.status === 'active' ? 'Pause' : 'Resume'}
+                    </button>
+                    <button onclick="viewAgentDetails(${agent.id})" class="btn ghost" style="font-size:11px; padding:4px 8px;">
+                        Details
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+async function toggleAgentStatus(agentId, currentStatus) {
+    const newStatus = currentStatus === 'active' ? 'paused' : 'active';
+    
+    try {
+        const response = await fetch(`/api/agents/${agentId}/status/`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify({ status: newStatus })
+        });
+        
+        if (response.ok) {
+            await fetchAgents(); // Refresh the table
+        } else {
+            alert('Error updating agent status');
+        }
+    } catch (error) {
+        console.error('Error toggling agent status:', error);
+        alert('Error updating agent status');
+    }
+}
+
+function viewAgentDetails(agentId) {
+    window.location.href = `/agents/${agentId}/`;
+}
+
+function filterAgents() {
+    const searchTerm = document.getElementById('searchAgents').value.toLowerCase();
+    const statusFilter = document.getElementById('statusFilter').value;
+    
+    filteredAgents = agents.filter(agent => {
+        const matchesSearch = agent.name.toLowerCase().includes(searchTerm) || 
+                             (agent.description && agent.description.toLowerCase().includes(searchTerm));
+        const matchesStatus = !statusFilter || agent.status === statusFilter;
+        
+        return matchesSearch && matchesStatus;
+    });
+    
+    renderAgentsTable();
+}
+
+function getCookie(name) {
+    let cookieValue = null;
+    if (document.cookie && document.cookie !== '') {
+        const cookies = document.cookie.split(';');
+        for (let i = 0; i < cookies.length; i++) {
+            const cookie = cookies[i].trim();
+            if (cookie.substring(0, name.length + 1) === (name + '=')) {
+                cookieValue = decodeURIComponent(cookie.substring(name.length + 1));
+                break;
+            }
+        }
+    }
+    return cookieValue;
+}
+
+// Modal handling
+document.getElementById('addAgentBtn').addEventListener('click', () => {
+    document.getElementById('addAgentModal').style.display = 'flex';
+});
+
+document.getElementById('cancelAddAgent').addEventListener('click', () => {
+    document.getElementById('addAgentModal').style.display = 'none';
+    document.getElementById('addAgentForm').reset();
+});
+
+document.getElementById('addAgentForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const formData = new FormData(e.target);
+    const data = Object.fromEntries(formData);
+    
+    try {
+        const response = await fetch('/api/register/', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': getCookie('csrftoken')
+            },
+            body: JSON.stringify(data)
+        });
+        
+        if (response.ok) {
+            document.getElementById('addAgentModal').style.display = 'none';
+            document.getElementById('addAgentForm').reset();
+            await fetchAgents(); // Refresh the table
+        } else {
+            const error = await response.json();
+            alert(error.error || 'Error registering agent');
+        }
+    } catch (error) {
+        console.error('Error registering agent:', error);
+        alert('Error registering agent');
+    }
+});
+
+// Search and filter handlers
+document.getElementById('searchAgents').addEventListener('input', filterAgents);
+document.getElementById('statusFilter').addEventListener('change', filterAgents);
+
+// Initial load
+fetchAgents();
+
+// Auto-refresh every 30 seconds
+setInterval(fetchAgents, 30000);
+</script>
+{% endblock %}

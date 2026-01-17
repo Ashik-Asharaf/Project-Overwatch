@@ -1,0 +1,501 @@
+{% extends "base.html" %}
+{% block title %}Audit Logs{% endblock %}
+{% block page_title %}System Audit Logs{% endblock %}
+{% block content %}
+
+<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+    <div>
+        <h3 style="margin:0; color:var(--text-main);">Comprehensive Audit Trail</h3>
+        <p style="margin:4px 0 0 0; color:var(--muted); font-size:14px;">Complete system activity log for compliance and monitoring</p>
+    </div>
+    <div style="display:flex; gap:12px;">
+        <button id="exportLogs" class="btn secondary">📥 Export CSV</button>
+        <button id="refreshLogs" class="btn primary">🔄 Refresh</button>
+    </div>
+</div>
+
+<!-- Filters Section -->
+<div class="panel" style="margin-bottom:20px;">
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:16px;">
+        <div>
+            <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Date Range</label>
+            <select id="dateRange" style="width:100%; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+                <option value="today">Today</option>
+                <option value="week">Last 7 Days</option>
+                <option value="month">Last 30 Days</option>
+                <option value="all">All Time</option>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Agent</label>
+            <select id="agentFilter" style="width:100%; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+                <option value="">All Agents</option>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Event Type</label>
+            <select id="eventTypeFilter" style="width:100%; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+                <option value="">All Events</option>
+                <option value="task_started">Task Started</option>
+                <option value="decision">Decision</option>
+                <option value="tool_called">Tool Called</option>
+                <option value="tool_result">Tool Result</option>
+                <option value="task_completed">Task Completed</option>
+                <option value="task_failed">Task Failed</option>
+            </select>
+        </div>
+        <div>
+            <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Severity</label>
+            <select id="severityFilter" style="width:100%; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+                <option value="">All Levels</option>
+                <option value="info">Info</option>
+                <option value="warning">Warning</option>
+                <option value="error">Error</option>
+                <option value="critical">Critical</option>
+            </select>
+        </div>
+    </div>
+    
+    <div style="display:flex; gap:12px; align-items:center;">
+        <input type="text" id="searchLogs" placeholder="Search logs..." style="flex:1; padding:8px 12px; background:rgba(255,255,255,0.05); border:1px solid var(--border); border-radius:6px; color:var(--text-main);">
+        <button id="clearFilters" class="btn ghost">Clear Filters</button>
+    </div>
+</div>
+
+<!-- Statistics Cards -->
+<div class="hero-cards" style="margin-bottom:20px;">
+    <div class="hero-card">
+        <div class="label">Total Events</div>
+        <div class="value" id="totalEvents">-</div>
+        <div class="meta">Last 24 hours</div>
+    </div>
+    <div class="hero-card">
+        <div class="label">Failed Tasks</div>
+        <div class="value" id="failedTasks" style="color:#ef4444;">-</div>
+        <div class="meta">Error rate: <span id="errorRate">-</span>%</div>
+    </div>
+    <div class="hero-card">
+        <div class="label">Security Events</div>
+        <div class="value" id="securityEvents" style="color:#f59e0b;">-</div>
+        <div class="meta">Auth attempts</div>
+    </div>
+    <div class="hero-card">
+        <div class="label">Data Processed</div>
+        <div class="value" id="dataProcessed">-</div>
+        <div class="meta">MB processed</div>
+    </div>
+</div>
+
+<!-- Audit Logs Table -->
+<div class="panel">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
+        <h4 style="margin:0; color:var(--text-main);">Audit Log Entries</h4>
+        <div style="color:var(--muted); font-size:14px;">
+            Showing <span id="showingCount">0</span> of <span id="totalCount">0</span> entries
+        </div>
+    </div>
+    
+    <div style="overflow-x:auto;">
+        <table id="auditTable" style="width:100%; border-collapse:collapse;">
+            <thead>
+                <tr style="background:rgba(255,255,255,0.02);">
+                    <th style="padding:12px; text-align:left; border-bottom:2px solid var(--border); color:var(--muted); font-size:12px; text-transform:uppercase;">Timestamp</th>
+                    <th style="padding:12px; text-align:left; border-bottom:2px solid var(--border); color:var(--muted); font-size:12px; text-transform:uppercase;">Agent</th>
+                    <th style="padding:12px; text-align:left; border-bottom:2px solid var(--border); color:var(--muted); font-size:12px; text-transform:uppercase;">Event Type</th>
+                    <th style="padding:12px; text-align:left; border-bottom:2px solid var(--border); color:var(--muted); font-size:12px; text-transform:uppercase;">Summary</th>
+                    <th style="padding:12px; text-align:left; border-bottom:2px solid var(--border); color:var(--muted); font-size:12px; text-transform:uppercase;">Tool/Task</th>
+                    <th style="padding:12px; text-align:left; border-bottom:2px solid var(--border); color:var(--muted); font-size:12px; text-transform:uppercase;">Cost</th>
+                    <th style="padding:12px; text-align:left; border-bottom:2px solid var(--border); color:var(--muted); font-size:12px; text-transform:uppercase;">Severity</th>
+                    <th style="padding:12px; text-align:left; border-bottom:2px solid var(--border); color:var(--muted); font-size:12px; text-transform:uppercase;">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="auditTableBody">
+                <tr>
+                    <td colspan="8" style="text-align:center; padding:40px; color:var(--muted);">
+                        Loading audit logs...
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    
+    <!-- Pagination -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:16px; padding-top:16px; border-top:1px solid var(--border);">
+        <div style="color:var(--muted); font-size:14px;">
+            Page <span id="currentPage">1</span> of <span id="totalPages">1</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+            <button id="prevPage" class="btn ghost" disabled>← Previous</button>
+            <button id="nextPage" class="btn ghost">Next →</button>
+        </div>
+    </div>
+</div>
+
+<!-- Event Detail Modal -->
+<div id="eventDetailModal" style="display:none; position:fixed; top:0; left:0; right:0; bottom:0; background:rgba(0,0,0,0.8); z-index:50; justify-content:center; align-items:center;">
+    <div class="panel" style="width:700px; max-width:90vw; max-height:80vh; overflow-y:auto;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+            <h3 style="margin:0; color:var(--text-main);">Event Details</h3>
+            <button id="closeEventDetail" class="btn ghost">✕</button>
+        </div>
+        <div id="eventDetailContent">
+            <!-- Event details will be loaded here -->
+        </div>
+    </div>
+</div>
+
+<script>
+let auditLogs = [];
+let filteredLogs = [];
+let currentPage = 1;
+let logsPerPage = 50;
+let agents = [];
+
+async function fetchAgents() {
+    try {
+        const response = await fetch('/api/agents/');
+        agents = await response.json();
+        
+        const agentFilter = document.getElementById('agentFilter');
+        agentFilter.innerHTML = '<option value="">All Agents</option>' + 
+            agents.map(agent => `<option value="${agent.id}">${agent.name}</option>`).join('');
+    } catch (error) {
+        console.error('Error fetching agents:', error);
+    }
+}
+
+async function fetchAuditLogs() {
+    try {
+        // Get all events from timeline API
+        const response = await fetch('/api/timeline/');
+        const events = await response.json();
+        
+        // Transform events for audit display
+        auditLogs = events.map(event => ({
+            id: event.id,
+            timestamp: event.timestamp,
+            agent: event.agent,
+            agent_name: event.agent_name,
+            event_type: event.event_type,
+            summary: event.summary,
+            tool_name: event.tool_name,
+            task_external_id: event.task_external_id,
+            cost_estimate: event.cost_estimate,
+            severity: getSeverityLevel(event.event_type),
+            ip_address: '192.168.1.100', // Placeholder - would come from request
+            user_agent: 'Overwatch Agent' // Placeholder
+        }));
+        
+        // Sort by timestamp (newest first)
+        auditLogs.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp));
+        
+        filteredLogs = [...auditLogs];
+        updateStatistics();
+        renderAuditTable();
+    } catch (error) {
+        console.error('Error fetching audit logs:', error);
+        document.getElementById('auditTableBody').innerHTML = `
+            <tr>
+                <td colspan="8" style="text-align:center; padding:40px; color:#ef4444;">
+                    Error loading audit logs
+                </td>
+            </tr>
+        `;
+    }
+}
+
+function getSeverityLevel(eventType) {
+    const severityMap = {
+        'task_failed': 'error',
+        'task_completed': 'info',
+        'task_started': 'info',
+        'decision': 'info',
+        'tool_called': 'info',
+        'tool_result': 'info'
+    };
+    return severityMap[eventType] || 'info';
+}
+
+function updateStatistics() {
+    const now = new Date();
+    const last24Hours = new Date(now.getTime() - 24 * 60 * 60 * 1000);
+    
+    const recentLogs = auditLogs.filter(log => new Date(log.timestamp) > last24Hours);
+    const failedTasks = recentLogs.filter(log => log.event_type === 'task_failed');
+    const totalTasks = recentLogs.filter(log => log.event_type === 'task_started');
+    
+    document.getElementById('totalEvents').textContent = recentLogs.length.toLocaleString();
+    document.getElementById('failedTasks').textContent = failedTasks.length;
+    document.getElementById('errorRate').textContent = totalTasks.length > 0 ? 
+        ((failedTasks.length / totalTasks.length) * 100).toFixed(1) : '0';
+    document.getElementById('securityEvents').textContent = recentLogs.filter(log => 
+        log.event_type === 'auth_attempt' || log.event_type === 'security_alert').length;
+    document.getElementById('dataProcessed').textContent = 
+        (recentLogs.reduce((sum, log) => sum + (log.cost_estimate || 0), 0) * 1000).toFixed(0);
+}
+
+function filterLogs() {
+    const dateRange = document.getElementById('dateRange').value;
+    const agentId = document.getElementById('agentFilter').value;
+    const eventType = document.getElementById('eventTypeFilter').value;
+    const severity = document.getElementById('severityFilter').value;
+    const searchTerm = document.getElementById('searchLogs').value.toLowerCase();
+    
+    const now = new Date();
+    let dateFilter = new Date(0);
+    
+    switch(dateRange) {
+        case 'today':
+            dateFilter = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            break;
+        case 'week':
+            dateFilter = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+            break;
+        case 'month':
+            dateFilter = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+            break;
+    }
+    
+    filteredLogs = auditLogs.filter(log => {
+        const matchesDate = new Date(log.timestamp) > dateFilter;
+        const matchesAgent = !agentId || log.agent == agentId;
+        const matchesEventType = !eventType || log.event_type === eventType;
+        const matchesSeverity = !severity || log.severity === severity;
+        const matchesSearch = !searchTerm || 
+            log.summary.toLowerCase().includes(searchTerm) ||
+            log.agent_name.toLowerCase().includes(searchTerm) ||
+            (log.tool_name && log.tool_name.toLowerCase().includes(searchTerm));
+        
+        return matchesDate && matchesAgent && matchesEventType && matchesSeverity && matchesSearch;
+    });
+    
+    currentPage = 1;
+    renderAuditTable();
+}
+
+function renderAuditTable() {
+    const tbody = document.getElementById('auditTableBody');
+    const startIndex = (currentPage - 1) * logsPerPage;
+    const endIndex = startIndex + logsPerPage;
+    const pageLogs = filteredLogs.slice(startIndex, endIndex);
+    
+    if (pageLogs.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" style="text-align:center; padding:40px; color:var(--muted);">
+                    No audit logs found matching your criteria
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = pageLogs.map(log => {
+        const severityColors = {
+            'info': '#3b82f6',
+            'warning': '#f59e0b',
+            'error': '#ef4444',
+            'critical': '#dc2626'
+        };
+        
+        const eventTypeColors = {
+            'task_started': '#3b82f6',
+            'decision': '#8b5cf6',
+            'tool_called': '#f59e0b',
+            'tool_result': '#10b981',
+            'task_completed': '#22c55e',
+            'task_failed': '#ef4444'
+        };
+        
+        return `
+            <tr style="border-bottom:1px solid var(--border);">
+                <td style="padding:12px; font-size:12px; color:var(--text-secondary);">
+                    ${new Date(log.timestamp).toLocaleString()}
+                </td>
+                <td style="padding:12px; font-weight:600; color:var(--text-main);">
+                    ${log.agent_name}
+                </td>
+                <td style="padding:12px;">
+                    <span style="background:${eventTypeColors[log.event_type] || '#6b7280'}20; 
+                               color:${eventTypeColors[log.event_type] || '#6b7280'}; 
+                               padding:4px 8px; border-radius:4px; font-size:11px; font-weight:600;">
+                        ${log.event_type.replace('_', ' ').toUpperCase()}
+                    </span>
+                </td>
+                <td style="padding:12px; color:var(--text-secondary); max-width:300px;">
+                    <div style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;" title="${log.summary}">
+                        ${log.summary}
+                    </div>
+                </td>
+                <td style="padding:12px; font-size:12px; color:var(--muted);">
+                    ${log.tool_name || log.task_external_id || '-'}
+                </td>
+                <td style="padding:12px; font-size:12px; color:var(--text-secondary);">
+                    ${log.cost_estimate ? '$' + parseFloat(log.cost_estimate).toFixed(4) : '-'}
+                </td>
+                <td style="padding:12px;">
+                    <span style="background:${severityColors[log.severity]}20; 
+                               color:${severityColors[log.severity]}; 
+                               padding:4px 8px; border-radius:4px; font-size:11px; font-weight:600;">
+                        ${log.severity.toUpperCase()}
+                    </span>
+                </td>
+                <td style="padding:12px;">
+                    <button onclick="viewEventDetail(${log.id})" class="btn ghost" style="font-size:11px; padding:4px 8px;">
+                        View
+                    </button>
+                </td>
+            </tr>
+        `;
+    }).join('');
+    
+    // Update pagination
+    const totalPages = Math.ceil(filteredLogs.length / logsPerPage);
+    document.getElementById('currentPage').textContent = currentPage;
+    document.getElementById('totalPages').textContent = totalPages;
+    document.getElementById('showingCount').textContent = Math.min(endIndex, filteredLogs.length);
+    document.getElementById('totalCount').textContent = filteredLogs.length;
+    
+    document.getElementById('prevPage').disabled = currentPage === 1;
+    document.getElementById('nextPage').disabled = currentPage === totalPages;
+}
+
+function viewEventDetail(eventId) {
+    const event = auditLogs.find(log => log.id === eventId);
+    if (!event) return;
+    
+    const content = document.getElementById('eventDetailContent');
+    content.innerHTML = `
+        <div style="display:grid; gap:16px;">
+            <div>
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Event ID</label>
+                <div style="color:var(--text-main); font-family:monospace;">${event.id}</div>
+            </div>
+            <div>
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Timestamp</label>
+                <div style="color:var(--text-main);">${new Date(event.timestamp).toLocaleString()}</div>
+            </div>
+            <div>
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Agent</label>
+                <div style="color:var(--text-main);">${event.agent_name}</div>
+            </div>
+            <div>
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Event Type</label>
+                <div style="color:var(--text-main);">${event.event_type.replace('_', ' ').toUpperCase()}</div>
+            </div>
+            <div>
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Summary</label>
+                <div style="color:var(--text-main); background:rgba(255,255,255,0.05); padding:12px; border-radius:6px;">
+                    ${event.summary}
+                </div>
+            </div>
+            ${event.tool_name ? `
+                <div>
+                    <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Tool Used</label>
+                    <div style="color:var(--text-main); font-family:monospace;">${event.tool_name}</div>
+                </div>
+            ` : ''}
+            ${event.task_external_id ? `
+                <div>
+                    <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Task ID</label>
+                    <div style="color:var(--text-main); font-family:monospace;">${event.task_external_id}</div>
+                </div>
+            ` : ''}
+            ${event.cost_estimate ? `
+                <div>
+                    <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Cost Estimate</label>
+                    <div style="color:var(--text-main);">$${parseFloat(event.cost_estimate).toFixed(6)}</div>
+                </div>
+            ` : ''}
+            <div>
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">Severity</label>
+                <div style="color:var(--text-main); text-transform:uppercase;">${event.severity}</div>
+            </div>
+            <div>
+                <label style="display:block; margin-bottom:4px; color:var(--text-secondary); font-size:12px;">IP Address</label>
+                <div style="color:var(--text-main); font-family:monospace;">${event.ip_address}</div>
+            </div>
+        </div>
+    `;
+    
+    document.getElementById('eventDetailModal').style.display = 'flex';
+}
+
+function exportToCSV() {
+    const headers = ['Timestamp', 'Agent', 'Event Type', 'Summary', 'Tool', 'Task ID', 'Cost', 'Severity'];
+    const csvContent = [
+        headers.join(','),
+        ...filteredLogs.map(log => [
+            new Date(log.timestamp).toISOString(),
+            log.agent_name,
+            log.event_type,
+            `"${log.summary.replace(/"/g, '""')}"`,
+            log.tool_name || '',
+            log.task_external_id || '',
+            log.cost_estimate || '',
+            log.severity
+        ].join(','))
+    ].join('\n');
+    
+    const blob = new Blob([csvContent], { type: 'text/csv' });
+    const url = window.URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `audit_logs_${new Date().toISOString().split('T')[0]}.csv`;
+    a.click();
+    window.URL.revokeObjectURL(url);
+}
+
+// Event listeners
+document.getElementById('dateRange').addEventListener('change', filterLogs);
+document.getElementById('agentFilter').addEventListener('change', filterLogs);
+document.getElementById('eventTypeFilter').addEventListener('change', filterLogs);
+document.getElementById('severityFilter').addEventListener('change', filterLogs);
+document.getElementById('searchLogs').addEventListener('input', filterLogs);
+
+document.getElementById('clearFilters').addEventListener('click', () => {
+    document.getElementById('dateRange').value = 'today';
+    document.getElementById('agentFilter').value = '';
+    document.getElementById('eventTypeFilter').value = '';
+    document.getElementById('severityFilter').value = '';
+    document.getElementById('searchLogs').value = '';
+    filterLogs();
+});
+
+document.getElementById('refreshLogs').addEventListener('click', fetchAuditLogs);
+document.getElementById('exportLogs').addEventListener('click', exportToCSV);
+
+document.getElementById('prevPage').addEventListener('click', () => {
+    if (currentPage > 1) {
+        currentPage--;
+        renderAuditTable();
+    }
+});
+
+document.getElementById('nextPage').addEventListener('click', () => {
+    const totalPages = Math.ceil(filteredLogs.length / logsPerPage);
+    if (currentPage < totalPages) {
+        currentPage++;
+        renderAuditTable();
+    }
+});
+
+document.getElementById('closeEventDetail').addEventListener('click', () => {
+    document.getElementById('eventDetailModal').style.display = 'none';
+});
+
+// Close modal on outside click
+document.getElementById('eventDetailModal').addEventListener('click', (e) => {
+    if (e.target.id === 'eventDetailModal') {
+        document.getElementById('eventDetailModal').style.display = 'none';
+    }
+});
+
+// Initial load
+fetchAgents();
+fetchAuditLogs();
+
+// Auto-refresh every 60 seconds
+setInterval(fetchAuditLogs, 60000);
+</script>
+{% endblock %}

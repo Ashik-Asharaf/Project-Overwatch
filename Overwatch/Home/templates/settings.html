@@ -1,0 +1,656 @@
+{% extends "base.html" %}
+
+{% block page_title %}Settings{% endblock %}
+
+{% block content %}
+<div class="dashboard-grid">
+    <div class="card" style="grid-column: 1 / -1;">
+        <div class="card-header">
+            <h3>System Settings</h3>
+            <p>Configure your AI Command Center preferences and system parameters</p>
+        </div>
+    </div>
+
+    <!-- General Settings -->
+    <div class="card">
+        <div class="card-header">
+            <h4>General Settings</h4>
+            <p>Basic system configuration</p>
+        </div>
+        <div class="card-content">
+            <div class="settings-group">
+                <div class="setting-item">
+                    <label for="system_name">System Name</label>
+                    <input type="text" id="system_name" value="Overwatch Command Center" class="form-input">
+                    <small class="setting-description">Display name for your command center</small>
+                </div>
+                
+                <div class="setting-item">
+                    <label for="timezone">Timezone</label>
+                    <select id="timezone" class="form-input">
+                        <option value="UTC">UTC</option>
+                        <option value="America/New_York">Eastern Time</option>
+                        <option value="America/Chicago">Central Time</option>
+                        <option value="America/Denver">Mountain Time</option>
+                        <option value="America/Los_Angeles">Pacific Time</option>
+                        <option value="Europe/London">London</option>
+                        <option value="Europe/Paris">Paris</option>
+                        <option value="Asia/Tokyo">Tokyo</option>
+                    </select>
+                    <small class="setting-description">Timezone for displaying timestamps</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="date_format">Date Format</label>
+                    <select id="date_format" class="form-input">
+                        <option value="MM/DD/YYYY">MM/DD/YYYY</option>
+                        <option value="DD/MM/YYYY">DD/MM/YYYY</option>
+                        <option value="YYYY-MM-DD">YYYY-MM-DD</option>
+                    </select>
+                    <small class="setting-description">Preferred date display format</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="auto_refresh">Auto Refresh Dashboard</label>
+                    <div class="toggle-container">
+                        <label class="toggle">
+                            <input type="checkbox" id="auto_refresh" checked>
+                            <span class="slider"></span>
+                        </label>
+                        <span>Enabled</span>
+                    </div>
+                    <small class="setting-description">Automatically refresh dashboard data</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Agent Settings -->
+    <div class="card">
+        <div class="card-header">
+            <h4>Agent Settings</h4>
+            <p>Configure agent behavior and limits</p>
+        </div>
+        <div class="card-content">
+            <div class="settings-group">
+                <div class="setting-item">
+                    <label for="max_agents">Maximum Agents</label>
+                    <input type="number" id="max_agents" value="50" min="1" max="1000" class="form-input">
+                    <small class="setting-description">Maximum number of active agents allowed</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="agent_timeout">Agent Timeout (seconds)</label>
+                    <input type="number" id="agent_timeout" value="300" min="60" max="3600" class="form-input">
+                    <small class="setting-description">Time before inactive agents are marked offline</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="default_model">Default AI Model</label>
+                    <select id="default_model" class="form-input">
+                        <option value="gpt-4">GPT-4</option>
+                        <option value="gpt-4-turbo">GPT-4 Turbo</option>
+                        <option value="claude-3-opus">Claude 3 Opus</option>
+                        <option value="claude-3-sonnet">Claude 3 Sonnet</option>
+                        <option value="custom">Custom Model</option>
+                    </select>
+                    <small class="setting-description">Default model for new agents</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="auto_pause_failed">Auto-Pause Failed Agents</label>
+                    <div class="toggle-container">
+                        <label class="toggle">
+                            <input type="checkbox" id="auto_pause_failed" checked>
+                            <span class="slider"></span>
+                        </label>
+                        <span>Enabled</span>
+                    </div>
+                    <small class="setting-description">Automatically pause agents after multiple failures</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Security Settings -->
+    <div class="card">
+        <div class="card-header">
+            <h4>Security Settings</h4>
+            <p>Configure security and access controls</p>
+        </div>
+        <div class="card-content">
+            <div class="settings-group">
+                <div class="setting-item">
+                    <label for="api_key_expiry">API Key Expiry (days)</label>
+                    <input type="number" id="api_key_expiry" value="365" min="1" max="3650" class="form-input">
+                    <small class="setting-description">Days before API keys expire</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="require_https">Require HTTPS</label>
+                    <div class="toggle-container">
+                        <label class="toggle">
+                            <input type="checkbox" id="require_https">
+                            <span class="slider"></span>
+                        </label>
+                        <span>Disabled</span>
+                    </div>
+                    <small class="setting-description">Enforce HTTPS for all API connections</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="audit_retention">Audit Log Retention (days)</label>
+                    <input type="number" id="audit_retention" value="90" min="7" max="3650" class="form-input">
+                    <small class="setting-description">Days to keep audit logs before cleanup</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="enable_2fa">Enable Two-Factor Authentication</label>
+                    <div class="toggle-container">
+                        <label class="toggle">
+                            <input type="checkbox" id="enable_2fa">
+                            <span class="slider"></span>
+                        </label>
+                        <span>Disabled</span>
+                    </div>
+                    <small class="setting-description">Require 2FA for admin access</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Settings -->
+    <div class="card">
+        <div class="card-header">
+            <h4>Notification Settings</h4>
+            <p>Configure alerts and notifications</p>
+        </div>
+        <div class="card-content">
+            <div class="settings-group">
+                <div class="setting-item">
+                    <label for="email_notifications">Email Notifications</label>
+                    <div class="toggle-container">
+                        <label class="toggle">
+                            <input type="checkbox" id="email_notifications" checked>
+                            <span class="slider"></span>
+                        </label>
+                        <span>Enabled</span>
+                    </div>
+                    <small class="setting-description">Send critical alerts via email</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="notification_email">Notification Email</label>
+                    <input type="email" id="notification_email" placeholder="admin@example.com" class="form-input">
+                    <small class="setting-description">Email address for system notifications</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="alert_threshold">Cost Alert Threshold ($)</label>
+                    <input type="number" id="alert_threshold" value="100" min="1" step="0.01" class="form-input">
+                    <small class="setting-description">Trigger alert when daily cost exceeds this amount</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="failure_alert">Failure Alert Threshold</label>
+                    <input type="number" id="failure_alert" value="5" min="1" max="100" class="form-input">
+                    <small class="setting-description">Alert after this many consecutive failures</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Data Management -->
+    <div class="card">
+        <div class="card-header">
+            <h4>Data Management</h4>
+            <p>Database and storage settings</p>
+        </div>
+        <div class="card-content">
+            <div class="settings-group">
+                <div class="setting-item">
+                    <label for="data_retention">Data Retention (days)</label>
+                    <input type="number" id="data_retention" value="365" min="30" max="3650" class="form-input">
+                    <small class="setting-description">Days to keep event data before cleanup</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="backup_enabled">Enable Automatic Backups</label>
+                    <div class="toggle-container">
+                        <label class="toggle">
+                            <input type="checkbox" id="backup_enabled" checked>
+                            <span class="slider"></span>
+                        </label>
+                        <span>Enabled</span>
+                    </div>
+                    <small class="setting-description">Automatically backup database daily</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="backup_frequency">Backup Frequency</label>
+                    <select id="backup_frequency" class="form-input">
+                        <option value="daily">Daily</option>
+                        <option value="weekly">Weekly</option>
+                        <option value="monthly">Monthly</option>
+                    </select>
+                    <small class="setting-description">How often to create backups</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="compression">Enable Data Compression</label>
+                    <div class="toggle-container">
+                        <label class="toggle">
+                            <input type="checkbox" id="compression" checked>
+                            <span class="slider"></span>
+                        </label>
+                        <span>Enabled</span>
+                    </div>
+                    <small class="setting-description">Compress stored event data to save space</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- API Settings -->
+    <div class="card">
+        <div class="card-header">
+            <h4>API Settings</h4>
+            <p>Configure API behavior and limits</p>
+        </div>
+        <div class="card-content">
+            <div class="settings-group">
+                <div class="setting-item">
+                    <label for="rate_limit">API Rate Limit (requests/minute)</label>
+                    <input type="number" id="rate_limit" value="1000" min="1" max="10000" class="form-input">
+                    <small class="setting-description">Maximum API requests per minute per agent</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="max_payload">Max Payload Size (MB)</label>
+                    <input type="number" id="max_payload" value="10" min="1" max="100" class="form-input">
+                    <small class="setting-description">Maximum request payload size</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="cors_enabled">Enable CORS</label>
+                    <div class="toggle-container">
+                        <label class="toggle">
+                            <input type="checkbox" id="cors_enabled">
+                            <span class="slider"></span>
+                        </label>
+                        <span>Disabled</span>
+                    </div>
+                    <small class="setting-description">Allow cross-origin requests</small>
+                </div>
+
+                <div class="setting-item">
+                    <label for="api_logging">Enable API Logging</label>
+                    <div class="toggle-container">
+                        <label class="toggle">
+                            <input type="checkbox" id="api_logging" checked>
+                            <span class="slider"></span>
+                        </label>
+                        <span>Enabled</span>
+                    </div>
+                    <small class="setting-description">Log all API requests and responses</small>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="card" style="grid-column: 1 / -1;">
+        <div class="card-content">
+            <div class="settings-actions">
+                <button class="btn primary" onclick="saveSettings()">Save Settings</button>
+                <button class="btn secondary" onclick="resetSettings()">Reset to Defaults</button>
+                <button class="btn ghost" onclick="exportSettings()">Export Configuration</button>
+                <button class="btn ghost" onclick="importSettings()">Import Configuration</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden file input for import -->
+<input type="file" id="import_file" accept=".json" style="display: none;">
+
+<style>
+.settings-group {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.setting-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.setting-item label {
+    font-weight: 600;
+    color: var(--text);
+    font-size: 14px;
+}
+
+.form-input {
+    padding: 10px 12px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    background: var(--bg-secondary);
+    color: var(--text);
+    font-size: 14px;
+    transition: all 0.2s ease;
+}
+
+.form-input:focus {
+    outline: none;
+    border-color: var(--accent-cyan);
+    box-shadow: 0 0 0 3px rgba(56, 189, 248, 0.1);
+}
+
+.setting-description {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.toggle-container {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.toggle {
+    position: relative;
+    display: inline-block;
+    width: 50px;
+    height: 24px;
+}
+
+.toggle input {
+    opacity: 0;
+    width: 0;
+    height: 0;
+}
+
+.slider {
+    position: absolute;
+    cursor: pointer;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-color: var(--border);
+    transition: .4s;
+    border-radius: 24px;
+}
+
+.slider:before {
+    position: absolute;
+    content: "";
+    height: 18px;
+    width: 18px;
+    left: 3px;
+    bottom: 3px;
+    background-color: white;
+    transition: .4s;
+    border-radius: 50%;
+}
+
+input:checked + .slider {
+    background-color: var(--accent-cyan);
+}
+
+input:checked + .slider:before {
+    transform: translateX(26px);
+}
+
+.settings-actions {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+}
+
+.settings-actions .btn {
+    padding: 12px 24px;
+    font-weight: 600;
+}
+
+@media (max-width: 768px) {
+    .settings-actions {
+        flex-direction: column;
+    }
+    
+    .settings-actions .btn {
+        width: 100%;
+        justify-content: center;
+    }
+}
+</style>
+
+<script>
+// Settings management
+const defaultSettings = {
+    system_name: "Overwatch Command Center",
+    timezone: "UTC",
+    date_format: "MM/DD/YYYY",
+    auto_refresh: true,
+    max_agents: 50,
+    agent_timeout: 300,
+    default_model: "gpt-4",
+    auto_pause_failed: true,
+    api_key_expiry: 365,
+    require_https: false,
+    audit_retention: 90,
+    enable_2fa: false,
+    email_notifications: true,
+    notification_email: "",
+    alert_threshold: 100,
+    failure_alert: 5,
+    data_retention: 365,
+    backup_enabled: true,
+    backup_frequency: "daily",
+    compression: true,
+    rate_limit: 1000,
+    max_payload: 10,
+    cors_enabled: false,
+    api_logging: true
+};
+
+// Load settings from localStorage
+function loadSettings() {
+    const saved = localStorage.getItem('overwatch_settings');
+    const settings = saved ? JSON.parse(saved) : defaultSettings;
+    
+    // Apply settings to form
+    Object.keys(settings).forEach(key => {
+        const element = document.getElementById(key);
+        if (element) {
+            if (element.type === 'checkbox') {
+                element.checked = settings[key];
+            } else {
+                element.value = settings[key];
+            }
+        }
+    });
+    
+    // Update toggle labels
+    updateToggleLabels();
+}
+
+// Save settings to localStorage
+function saveSettings() {
+    const settings = {};
+    
+    // Collect all form values
+    Object.keys(defaultSettings).forEach(key => {
+        const element = document.getElementById(key);
+        if (element) {
+            settings[key] = element.type === 'checkbox' ? element.checked : element.value;
+        }
+    });
+    
+    // Save to localStorage
+    localStorage.setItem('overwatch_settings', JSON.stringify(settings));
+    
+    // Show success message
+    showNotification('Settings saved successfully!', 'success');
+    
+    // Apply settings that affect current page
+    applySettings(settings);
+}
+
+// Reset to defaults
+function resetSettings() {
+    if (confirm('Are you sure you want to reset all settings to their default values?')) {
+        localStorage.removeItem('overwatch_settings');
+        loadSettings();
+        showNotification('Settings reset to defaults', 'info');
+    }
+}
+
+// Export settings
+function exportSettings() {
+    const saved = localStorage.getItem('overwatch_settings');
+    const settings = saved ? JSON.parse(saved) : defaultSettings;
+    
+    const dataStr = JSON.stringify(settings, null, 2);
+    const dataUri = 'data:application/json;charset=utf-8,'+ encodeURIComponent(dataStr);
+    
+    const exportFileDefaultName = `overwatch-settings-${new Date().toISOString().split('T')[0]}.json`;
+    
+    const linkElement = document.createElement('a');
+    linkElement.setAttribute('href', dataUri);
+    linkElement.setAttribute('download', exportFileDefaultName);
+    linkElement.click();
+    
+    showNotification('Settings exported successfully', 'success');
+}
+
+// Import settings
+function importSettings() {
+    document.getElementById('import_file').click();
+}
+
+// Handle file import
+document.getElementById('import_file').addEventListener('change', function(e) {
+    const file = e.target.files[0];
+    if (!file) return;
+    
+    const reader = new FileReader();
+    reader.onload = function(event) {
+        try {
+            const settings = JSON.parse(event.target.result);
+            localStorage.setItem('overwatch_settings', JSON.stringify(settings));
+            loadSettings();
+            showNotification('Settings imported successfully', 'success');
+        } catch (error) {
+            showNotification('Invalid settings file', 'error');
+        }
+    };
+    reader.readAsText(file);
+    
+    // Reset file input
+    e.target.value = '';
+});
+
+// Apply settings that affect the current page
+function applySettings(settings) {
+    // Apply timezone setting
+    if (settings.timezone) {
+        // This would typically be handled by the backend
+        console.log('Timezone set to:', settings.timezone);
+    }
+    
+    // Apply auto-refresh setting
+    if (typeof updateAutoRefresh === 'function') {
+        updateAutoRefresh(settings.auto_refresh);
+    }
+}
+
+// Update toggle labels
+function updateToggleLabels() {
+    document.querySelectorAll('.toggle-container').forEach(container => {
+        const checkbox = container.querySelector('input[type="checkbox"]');
+        const label = container.querySelector('span:last-child');
+        if (checkbox && label) {
+            label.textContent = checkbox.checked ? 'Enabled' : 'Disabled';
+        }
+    });
+}
+
+// Add event listeners for toggles
+document.addEventListener('DOMContentLoaded', function() {
+    // Initial update of toggle labels
+    updateToggleLabels();
+    
+    // Add change listeners to all toggles
+    document.querySelectorAll('.toggle input').forEach(toggle => {
+        toggle.addEventListener('change', function() {
+            updateToggleLabels();
+        });
+    });
+});
+
+// Show notification (reuse from other pages or create simple version)
+function showNotification(message, type = 'info') {
+    // Create notification element
+    const notification = document.createElement('div');
+    notification.className = `notification ${type}`;
+    notification.textContent = message;
+    notification.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        padding: 12px 20px;
+        border-radius: 8px;
+        color: white;
+        font-weight: 600;
+        z-index: 10000;
+        opacity: 0;
+        transform: translateY(-20px);
+        transition: all 0.3s ease;
+    `;
+    
+    // Set background color based on type
+    const colors = {
+        success: 'var(--success)',
+        error: '#dc3545',
+        info: 'var(--accent-cyan)',
+        warning: '#ffc107'
+    };
+    notification.style.backgroundColor = colors[type] || colors.info;
+    
+    document.body.appendChild(notification);
+    
+    // Animate in
+    setTimeout(() => {
+        notification.style.opacity = '1';
+        notification.style.transform = 'translateY(0)';
+    }, 100);
+    
+    // Remove after 3 seconds
+    setTimeout(() => {
+        notification.style.opacity = '0';
+        notification.style.transform = 'translateY(-20px)';
+        setTimeout(() => {
+            document.body.removeChild(notification);
+        }, 300);
+    }, 3000);
+}
+
+// Load settings on page load
+document.addEventListener('DOMContentLoaded', function() {
+    loadSettings();
+    
+    // Add change listeners to all toggles
+    document.querySelectorAll('.toggle input').forEach(toggle => {
+        toggle.addEventListener('change', function() {
+            updateToggleLabels();
+        });
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,458 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Command Center{% endblock %}
+{% block page_title %}Command Center{% endblock %}
+
+<!-- Add Bootstrap CSS and JS -->
+{% block extra_head %}
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+{% endblock %}
+
+{% block content %}
+    <style>
+        .carousel-section { margin-bottom: 24px; border-radius: 16px; overflow: hidden; }
+        .carousel {
+            border-radius: 16px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(2,6,23,0.4);
+        }
+        .carousel-item img {
+            height: 500px;
+            object-fit: cover;
+            transition: transform 300ms ease;
+        }
+        .carousel-item:hover img {
+            transform: scale(1.02);
+        }
+        
+        /* Smooth carousel transitions */
+        .carousel-item {
+            transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out;
+        }
+        .carousel-fade .carousel-item {
+            opacity: 0;
+            transition-duration: 0.6s;
+            transform: scale(0.95);
+        }
+        .carousel-fade .carousel-item.active {
+            opacity: 1;
+            transform: scale(1);
+        }
+        .carousel-fade .carousel-item.active.carousel-item-start,
+        .carousel-fade .carousel-item.carousel-item-end {
+            opacity: 0;
+            transform: scale(1.05);
+        }
+        .carousel-overlay {
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(135deg, rgba(7,16,41,0.7) 0%, rgba(11,18,32,0.5) 100%);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            padding: 40px;
+        }
+        .carousel-text {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            animation: fadeInDown 600ms ease-out both;
+        }
+        .carousel-text h1 {
+            margin: 0;
+            font-size: 32px;
+            font-weight: 900;
+            font-family: Poppins;
+            color: var(--accent-yellow);
+            text-shadow: 0 2px 8px rgba(0,0,0,0.8), 0 0 20px rgba(255,215,0,0.3);
+        }
+        .carousel-text p {
+            margin: 0;
+            color: var(--accent-purple);
+            font-size: 15px;
+            max-width: 500px;
+            text-shadow: 0 1px 4px rgba(0,0,0,0.6);
+        }
+
+        @keyframes fadeInDown {
+            0% { opacity: 0; transform: translateY(-12px); }
+            100% { opacity: 1; transform: translateY(0); }
+        }
+
+        .overheading {
+            font-size:100px;
+            color: var(--accent-yellow);
+            font-family: Fascinate, Impact, 'Arial Black', sans-serif;
+            font-weight: 900;
+            letter-spacing: -2px;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            margin: 0;
+        }
+        
+        /* Hero card text colors */
+        .hero-card .label { color: var(--accent-grey); font-size:12px; }
+        .hero-card .value { color: var(--accent-yellow); font-size:20px; font-weight:900; font-family: Poppins, Inter; }
+        .hero-card .meta { color: var(--accent-purple); font-size:12px; }
+        
+        /* Section headers and table text */
+        h3 { color: var(--accent-yellow); }
+        .agent-section table { 
+            width: 100%; 
+            border-collapse: collapse; 
+            background: var(--panel-bg);
+            border-radius: var(--radius);
+            overflow: hidden;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        }
+        .agent-section table th { 
+            color: var(--accent-yellow); 
+            padding: 15px 12px; 
+            text-align: left; 
+            background: rgba(255,215,0,0.1);
+            font-weight: bold;
+            font-size: 14px;
+            border-bottom: 2px solid var(--accent-yellow);
+        }
+        .agent-section table td { 
+            color: var(--text-secondary); 
+            padding: 12px; 
+            border-bottom: 1px solid rgba(255,255,255,0.05);
+            font-size: 14px;
+        }
+        .agent-section table tr:hover td {
+            background: rgba(255,215,0,0.05);
+        }
+        .agent-section table tr:last-child td {
+            border-bottom: none;
+        }
+        
+        /* Action buttons */
+        .action-btn {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 6px;
+            font-weight: bold;
+            font-size: 12px;
+            cursor: pointer;
+            transition: all var(--transition);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .action-btn.manage {
+            background: linear-gradient(135deg, var(--accent-yellow), #ffb300);
+            color: #000000;
+            box-shadow: 0 2px 8px rgba(255,215,0,0.3);
+        }
+        .action-btn.manage:hover {
+            background: linear-gradient(135deg, #ffb300, var(--accent-yellow));
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(255,215,0,0.4);
+        }
+        .action-btn.kill {
+            background: linear-gradient(135deg, #dc3545, #c82333);
+            color: #ffffff;
+            box-shadow: 0 2px 8px rgba(220,53,69,0.3);
+        }
+        .action-btn.kill:hover {
+            background: linear-gradient(135deg, #c82333, #dc3545);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(220,53,69,0.4);
+        }
+        
+        /* Status pills */
+        .status-pill {
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+        .status-online {
+            background: rgba(40,167,69,0.2);
+            color: #28a745;
+            border: 1px solid rgba(40,167,69,0.3);
+        }
+        .status-busy {
+            background: rgba(255,193,7,0.2);
+            color: var(--accent-yellow);
+            border: 1px solid rgba(255,215,0,0.3);
+        }
+        .console { 
+            background: rgba(0,0,0,0.8); 
+            border: 1px solid var(--accent-yellow); 
+            border-radius: var(--radius);
+            padding: 20px;
+            font-family: 'Courier New', monospace;
+        }
+        .log-entry { 
+            color: #ffffff; 
+            margin-bottom: 10px;
+            padding: 8px;
+            background: rgba(255,215,0,0.05);
+            border-left: 3px solid var(--accent-yellow);
+            border-radius: 4px;
+        }
+        .log-time { 
+            color: var(--accent-yellow); 
+            font-weight: bold;
+            background: rgba(255,215,0,0.1);
+            padding: 2px 6px;
+            border-radius: 3px;
+        }
+        .log-agent { 
+            color: var(--accent-purple); 
+            font-weight: bold;
+        }
+        
+        /* Infographic styles */
+        .infographic-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin: 30px 0;
+        }
+        .infographic-card {
+            background: var(--panel-bg);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+        }
+        .infographic-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--grad-1);
+        }
+        .infographic-icon {
+            font-size: 48px;
+            margin-bottom: 15px;
+            color: var(--accent-yellow);
+        }
+        .infographic-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: var(--accent-yellow);
+            margin-bottom: 5px;
+        }
+        .infographic-label {
+            color: var(--accent-purple);
+            font-size: 14px;
+            margin-bottom: 10px;
+        }
+        .infographic-progress {
+            width: 100%;
+            height: 8px;
+            background: rgba(255,255,255,0.1);
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 10px;
+        }
+        .infographic-progress-bar {
+            height: 100%;
+            background: var(--grad-1);
+            border-radius: 4px;
+            transition: width 1s ease;
+        }
+    </style>
+
+    <!-- Bootstrap Carousel -->
+    <div class="carousel-section">
+        <div id="carouselExampleAutoplaying" class="carousel slide carousel-fade" data-bs-ride="carousel" data-bs-interval="3000">
+            <div class="carousel-inner">
+                <div class="carousel-item active">
+                    <img src="{% static 'img/mli.jpg' %}" class="d-block w-100" alt="AI Command Center">
+                    <div class="carousel-overlay">
+                        <div class="carousel-text">
+                            <h1>Welcome to Overwatch</h1>
+                            <p>Manage, monitor, and deploy your AI agents in real-time. Get comprehensive insights into your autonomous workflows with advanced analytics and control.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-item">
+                    <img src="{% static 'img/img2.jpg' %}" class="d-block w-100" alt="Agent Management">
+                    <div class="carousel-overlay">
+                        <div class="carousel-text">
+                            <h1>Intelligent Agent Management</h1>
+                            <p>Deploy and manage multiple AI agents with advanced scheduling, resource allocation, and performance monitoring capabilities.</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="carousel-item">
+                    <img src="{% static 'img/img3.jpg' %}" class="d-block w-100" alt="Real-time Analytics">
+                    <div class="carousel-overlay">
+                        <div class="carousel-text">
+                            <h1>Real-time Analytics</h1>
+                            <p>Monitor agent performance, track costs, and analyze execution patterns with comprehensive dashboards and detailed reporting.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+                    </div>
+    </div>
+
+    <!-- Hero cards -->
+    <div class="hero-cards" style="margin-top: 24px; margin-bottom: 24px;">
+        <div class="hero-card card-animate" data-animate>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="label">Active Agents</div>
+                <div class="badge yellow">Live</div>
+            </div>
+            <div class="value">12 / 15</div>
+            <div class="meta">Uptime 99.9% • <span style="color:var(--accent-yellow)">Stable</span></div>
+        </div>
+
+        <div class="hero-card card-animate" data-animate>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="label">Tasks (24h)</div>
+                <div class="badge purple">Trends</div>
+            </div>
+            <div class="value">1,429</div>
+            <div class="meta">Avg time 1.2s • <span style="color:var(--accent-purple)">+4%</span></div>
+        </div>
+
+        <div class="hero-card card-animate" data-animate>
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+                <div class="label">Estimated Cost</div>
+                <div class="badge grey">Today</div>
+            </div>
+            <div class="value">$42.08</div>
+            <div class="meta">Projected monthly $1.2k • <span style="color:var(--accent-grey)">Watch</span></div>
+        </div>
+
+        <a href="{% url 'agent_timeline' %}" style="text-decoration: none;">
+            <div class="hero-card card-animate" data-animate style="cursor: pointer; transition: all 220ms cubic-bezier(.2,.9,.3,1); background: linear-gradient(180deg, rgba(255,215,0,0.08), rgba(155,89,182,0.04));">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <div class="label">Agent Timeline</div>
+                    <div class="badge yellow">View</div>
+                </div>
+                <div class="value" style="font-size: 16px;">Execution History</div>
+                <div class="meta">Track agent actions in real-time • <span style="color:var(--accent-yellow)">→</span></div>
+            </div>
+        </a>
+    </div>
+
+    <!-- Infographics Section -->
+    <div class="infographic-container">
+        <div class="infographic-card">
+            <div class="infographic-icon">
+                <img src="{% static 'img/robot.svg' %}" alt="Robot" style="width: 44px; height: 44px; filter: brightness(0) invert(1) sepia(1) saturate(100) hue-rotate(15deg);">
+            </div>
+            <div class="infographic-value">12</div>
+            <div class="infographic-label">Active Agents</div>
+            <div class="infographic-progress">
+                <div class="infographic-progress-bar" style="width: 150%"></div>
+            </div>
+        </div>
+        <div class="infographic-card">
+            <div class="infographic-icon">
+                <img src="{% static 'img/lightning-fill.svg' %}" alt="Lightning" style="width: 44px; height: 44px; filter: brightness(0) invert(1) sepia(1) saturate(100) hue-rotate(15deg);">
+            </div>
+            <div class="infographic-value">1,429</div>
+            <div class="infographic-label">Tasks Completed (24h)</div>
+            <div class="infographic-progress">
+                <div class="infographic-progress-bar" style="width: 95%"></div>
+            </div>
+        </div>
+        <div class="infographic-card">
+            <div class="infographic-icon">
+                <img src="{% static 'img/coin.svg' %}" alt="Coin" style="width: 44px; height: 44px; filter: brightness(0) invert(1) sepia(1) saturate(100) hue-rotate(15deg);">
+            </div>
+            <div class="infographic-value">$42.08</div>
+            <div class="infographic-label">Today's Cost</div>
+            <div class="infographic-progress">
+                <div class="infographic-progress-bar" style="width: 60%"></div>
+            </div>
+        </div>
+        <div class="infographic-card">
+            <div class="infographic-icon">
+                <img src="{% static 'img/bar-chart-fill.svg' %}" alt="Chart" style="width: 44px; height: 44px; filter: brightness(0) invert(1) sepia(1) saturate(100) hue-rotate(15deg);">
+            </div>
+            <div class="infographic-value">99.9%</div>
+            <div class="infographic-label">System Uptime</div>
+            <div class="infographic-progress">
+                <div class="infographic-progress-bar" style="width: 99.9%"></div>
+            </div>
+        </div>
+    </div>
+
+    
+
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-label">Active Agents</div>
+            <div class="stat-value">12 / 15</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Tasks Executed (24h)</div>
+            <div class="stat-value">1,429</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Estimated Cost</div>
+            <div class="stat-value">$42.08</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-label">Avg Latency</div>
+            <div class="stat-value">1.2s</div>
+        </div>
+    </div>
+
+    <h3>Agent Registry</h3>
+    <div class="agent-section">
+        <table>
+            <thead>
+                <tr>
+                    <th>Agent Name</th>
+                    <th>Status</th>
+                    <th>Model</th>
+                    <th>Last Action</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td><strong>Sales-Bot-01</strong></td>
+                    <td><span class="status-pill status-online">Idle</span></td>
+                    <td>GPT-4o</td>
+                    <td>Inquiry response via Email</td>
+                    <td><button class="action-btn manage">Manage</button></td>
+                </tr>
+                <tr>
+                    <td><strong>Researcher-Alpha</strong></td>
+                    <td><span class="status-pill status-busy">Processing</span></td>
+                    <td>Claude 3.5</td>
+                    <td>Web scraping market data</td>
+                    <td><button class="action-btn kill">Kill</button></td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h3>Live Audit Stream</h3>
+    <div class="console">
+        <div class="log-entry">
+            <span class="log-time">[10:14:22]</span>
+            <span class="log-agent">Researcher-Alpha:</span>
+            Thinking: "Analyzing user query for competitive keywords..."
+        </div>
+        <div class="log-entry">
+            <span class="log-time">[10:14:25]</span>
+            <span class="log-agent">Researcher-Alpha:</span>
+            Action: Calling tool <code style="color: var(--warning)">google_search(query="SaaS trends 2024")</code>
+        </div>
+        <div class="log-entry">
+            <span class="log-time">[10:15:01]</span>
+            <span class="log-agent">System:</span>
+            Agent [Sales-Bot-01] completed task #8841. Cost: $0.004
+        </div>
+    </div>
+{% endblock %}
